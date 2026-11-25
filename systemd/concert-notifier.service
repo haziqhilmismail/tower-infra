@@ -1,0 +1,10 @@
+# Searches news for concerts in MY/SG by the artists in ~/concert-notifier/artists.txt
+# and sends new ones to Telegram. Token and chat ID live in ~/concert-notifier/.env.
+[Unit]
+Description=Concert notifier (Telegram)
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/concert-notifier/.env
+ExecStart=/usr/bin/python3 %h/concert-notifier/notifier.py
+Nice=10

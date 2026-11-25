@@ -1,0 +1,153 @@
+tower.<tailnet>.ts.net {
+    tls internal
+
+    # --- Media Stack ---
+    reverse_proxy /sonarr/* {
+        to http://localhost:8989
+        header_up Host {host}
+    }
+    reverse_proxy /radarr/* {
+        to http://localhost:7878
+        header_up Host {host}
+    }
+    reverse_proxy /bazarr/* {
+        to http://localhost:6767
+        header_up Host {host}
+    }
+    reverse_proxy /prowlarr/* {
+        to http://localhost:9696
+        header_up Host {host}
+    }
+    reverse_proxy /plex/* {
+        to http://localhost:32400
+        header_up Host {host}
+    }
+    reverse_proxy /jellyfin/* {
+        to http://localhost:8096
+        header_up Host {host}
+    }
+    reverse_proxy /jellyseerr/* {
+        to http://localhost:5055
+        header_up Host {host}
+    }
+    reverse_proxy /qbittorrent/* {
+        to http://localhost:8080
+        header_up Host {host}
+    }
+
+    # --- Photo Management ---
+    reverse_proxy /immich/* {
+        to http://localhost:2283
+        header_up Host {host}
+    }
+
+    # --- System Tools ---
+    reverse_proxy /portainer/* {
+        to http://localhost:9000
+        header_up Host {host}
+    }
+}
+
+# --- Home services on *.haziqhilmi.com (moved from *.tower on 2026-10-15) ---
+# One Let's Encrypt wildcard certificate, issued through a Cloudflare DNS challenge,
+# so no device needs a custom CA. Token: CF_API_TOKEN in /home/haziq/proxy/cloudflare.env.
+# DNS: Cloudflare has *.haziqhilmi.com -> <tailscale-ip> (Tailscale); the tower-dns
+# container answers <lan-ip> for the same names on the home network.
+# haziqhilmi.com itself is the portfolio on GitHub Pages, not this server.
+*.haziqhilmi.com {
+    tls {
+        dns cloudflare {env.CF_API_TOKEN}
+    }
+
+    @home host home.haziqhilmi.com
+    handle @home {
+        # Homarr dashboard; /assets/* = tile pages and status JSON (~/homer/data, static server on :8081)
+        reverse_proxy /assets/* localhost:8081
+        reverse_proxy localhost:7575
+    }
+    # Arcane Docker manager (~/arcane), has its own login. Homarr's Docker tile links here.
+    @docker host docker.haziqhilmi.com
+    handle @docker {
+        reverse_proxy localhost:3552
+    }
+    @jellyfin host jellyfin.haziqhilmi.com
+    handle @jellyfin {
+        reverse_proxy localhost:8096
+    }
+    @jellyseerr host jellyseerr.haziqhilmi.com
+    handle @jellyseerr {
+        reverse_proxy localhost:5055
+    }
+    @sonarr host sonarr.haziqhilmi.com
+    handle @sonarr {
+        reverse_proxy localhost:8989
+    }
+    @radarr host radarr.haziqhilmi.com
+    handle @radarr {
+        reverse_proxy localhost:7878
+    }
+    # Bookshelf (Readarr fork) and Libreseerr book requests, ~/arr-stack
+    @bookshelf host bookshelf.haziqhilmi.com
+    handle @bookshelf {
+        reverse_proxy localhost:8787
+    }
+    @libreseerr host libreseerr.haziqhilmi.com
+    handle @libreseerr {
+        reverse_proxy localhost:5000
+    }
+    @prowlarr host prowlarr.haziqhilmi.com
+    handle @prowlarr {
+        reverse_proxy localhost:9696
+    }
+    @bazarr host bazarr.haziqhilmi.com
+    handle @bazarr {
+        reverse_proxy localhost:6767
+    }
+    @qbit host qbit.haziqhilmi.com
+    handle @qbit {
+        reverse_proxy localhost:8080
+    }
+    @immich host immich.haziqhilmi.com
+    handle @immich {
+        reverse_proxy localhost:2283
+    }
+    @tnb host tnb.haziqhilmi.com
+    handle @tnb {
+        reverse_proxy localhost:8085
+    }
+    @gtfshoarder host gtfshoarder.haziqhilmi.com
+    handle @gtfshoarder {
+        reverse_proxy localhost:8090
+    }
+    # Chromium desktop the Claude agent drives (~/claude-box, container claude-browser). Login: CUSTOM_USER / BROWSER_PASSWORD in ~/claude-box/.env
+    @browser host browser.haziqhilmi.com
+    handle @browser {
+        reverse_proxy localhost:3010
+    }
+    # Proxmox and TrueNAS keep their own logins; Caddy only replaces their self-signed HTTPS.
+    @proxmox host proxmox.haziqhilmi.com
+    handle @proxmox {
+        reverse_proxy https://<lan-ip>:8006 {
+            transport http {
+                tls_insecure_skip_verify
+            }
+        }
+    }
+    @truenas host truenas.haziqhilmi.com
+    handle @truenas {
+        reverse_proxy http://<lan-ip>
+    }
+
+    # D&D character sheet PWA (Aldric Vane), static files in ~/dnd/aldric
+    @aldric host aldric.haziqhilmi.com
+    handle @aldric {
+        root * /home/haziq/dnd/aldric
+        file_server {
+            index sheet.html
+        }
+    }
+
+    handle {
+        abort
+    }
+}

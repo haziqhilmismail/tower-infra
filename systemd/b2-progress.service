@@ -1,0 +1,7 @@
+# Copies the B2 backup's latest rclone progress into the Homarr tile status (no-op when no backup runs)
+[Unit]
+Description=B2 backup progress for the Homarr tile
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/b2-backup/status.py progress

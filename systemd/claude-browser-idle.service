@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop claude-browser when no Claude session uses it
+
+[Service]
+Type=oneshot
+ExecStart=/home/haziq/claude-box/browser-idle-stop.sh

@@ -1,0 +1,37 @@
+# Regenerable or not needed
+- /arr-stack/backups/*.tar
+- /arr-stack/config/jellyfin/data/metadata/**
+- /arr-stack/config/jellyfin/data/data/subtitles/**
+- /arr-stack/config/jellyfin/cache/**
+- /claude-box/browser/**
+- /immich-app/postgres/**
+- /mtg-scanner/backend/data/lost+found/**
+- /mtg-scanner/backend/data/app.db
+- /mtg-scanner/backend/data/app.db-wal
+- /mtg-scanner/backend/data/app.db-shm
+- ._*
+- .DS_Store
+# Backed up
++ /b2-backup/**
+- /arr-stack/config/*/logs/**
++ /arr-stack/**
++ /harith-proj/transit/data/**
++ /harith-proj/transit/run/**
++ /mtg-scanner/backend/data/**
++ /my-tnb/**
++ /proxy/**
++ /immich-app/**
++ /homer/data/**
++ /homer/jobs-status.py
++ /claude-box/**
++ /.cloudflared/**
++ /.config/systemd/user/**
++ /gym/**
++ /concert-notifier/**
++ /dnd/**
++ /.claude/projects/*/memory/**
+- /morning-paper/upstream/**
++ /morning-paper/**
++ /library/**
++ /paper-settings/**
+- **

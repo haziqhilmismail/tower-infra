@@ -1,0 +1,10 @@
+[Unit]
+Description=Tower heartbeat + outage report on boot
+
+[Service]
+ExecStart=%h/bin/tower-watch.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

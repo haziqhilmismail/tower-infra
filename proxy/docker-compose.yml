@@ -1,0 +1,18 @@
+# Home-network DNS resolver; everything goes to Cloudflare DNS. *.haziqhilmi.com is a public record that points to tower (<lan-ip>).
+services:
+  dns:
+    image: 4km3/dnsmasq:latest
+    container_name: tower-dns
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    command:
+      - --no-resolv
+      - --no-hosts
+      - --server=1.1.1.1
+      - --server=1.0.0.1
+      - --interface=ens18
+      - --interface=tailscale0
+      - --bind-dynamic
+      - --cache-size=1000

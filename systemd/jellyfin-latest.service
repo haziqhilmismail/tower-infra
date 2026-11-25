@@ -1,0 +1,8 @@
+# Recently added Jellyfin items for the Homarr tile (~/homer/data/latest.html)
+[Unit]
+Description=Jellyfin recently added for Homarr
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/homarr/latest/.env
+ExecStart=/usr/bin/python3 %h/homarr/latest/latest.py

@@ -1,0 +1,8 @@
+# TrueNAS status for the Homarr tile (~/homer/data/truenas.html)
+[Unit]
+Description=TrueNAS status for Homarr
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/homarr/truenas/.env
+ExecStart=/usr/bin/python3 %h/homarr/truenas/status.py

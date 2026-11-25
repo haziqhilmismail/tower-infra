@@ -1,0 +1,7 @@
+# Container list for the view-only Homarr Docker tile (~/homer/data/docker.html)
+[Unit]
+Description=Docker container list for Homarr
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/homarr/docker/status.py

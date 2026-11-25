@@ -1,0 +1,13 @@
+[Unit]
+Description=T3 Code server (Harith)
+
+[Service]
+Type=simple
+WorkingDirectory=/home/haziq/harith-proj
+Environment=T3CODE_HOME=/home/haziq/harith-t3
+ExecStart=/home/haziq/harith-t3/runtime/versions/0.1.9/t3 serve --base-dir /home/haziq/harith-t3 --host 0.0.0.0 --port 3775
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

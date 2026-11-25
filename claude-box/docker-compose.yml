@@ -1,0 +1,87 @@
+services:
+  socket-proxy:
+    image: haproxy:lts-alpine
+    container_name: claude-socket-proxy
+    restart: unless-stopped
+    group_add: ["110"]   # host docker group, for the socket
+    environment:
+      # containers claude-box may restart / inspect / read logs of
+      MANAGED: sonarr|radarr|prowlarr|bazarr|seerr|qbittorrent|flaresolverr|jellyfin|homer|immich_server|immich_machine_learning|mtg-scanner-backend|my-tnb-fetch-1|my-tnb-notes-1|my-tnb-web-1|claude-share
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./socket-proxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks: [internal]
+
+  claude-box:
+    build: .
+    image: claude-box:local
+    container_name: claude-box
+    command: sleep infinity
+    init: true
+    restart: unless-stopped
+    shm_size: 1g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 4g
+    cpus: 3
+    pids_limit: 1024
+    working_dir: /home/haziq/repo
+    env_file: .env
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
+      TZ: Asia/Kuala_Lumpur
+    volumes:
+      - /home/haziq/repo:/home/haziq/repo
+      - ./home:/home/node            # claude login, CLAUDE.md, ssh keys, gitconfig
+      - ./share:/share               # outputs, browsable at http://tower:8088
+      - /mnt/truenas_smb/arr_data:/media:ro
+    networks: [internal, arr, immich]
+
+
+  # Chromium desktop the agent drives over CDP; watch or take over at https://browser.haziqhilmi.com
+  browser:
+    image: lscr.io/linuxserver/chromium:latest
+    container_name: claude-browser
+    restart: unless-stopped
+    shm_size: 1g
+    mem_limit: 2g
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Asia/Kuala_Lumpur
+      CUSTOM_USER: haziq
+      PASSWORD: ${BROWSER_PASSWORD}
+      CHROME_CLI: --remote-debugging-port=9222 --remote-allow-origins=*
+    ports: ["127.0.0.1:3010:3000"]
+    devices:
+      - /dev/dri:/dev/dri            # Intel iGPU, so WebGL works
+    volumes:
+      - ./browser:/config            # profile, so site logins persist
+    networks: [internal]
+
+  # Chrome only serves CDP on its own localhost; expose it to the internal network as http://browser:9223
+  browser-cdp:
+    image: nginx:alpine
+    container_name: claude-browser-cdp
+    restart: unless-stopped
+    volumes:
+      - ./cdp-proxy.conf:/etc/nginx/nginx.conf:ro
+    network_mode: service:browser
+
+  share:
+    image: caddy:alpine
+    container_name: claude-share
+    restart: unless-stopped
+    command: caddy file-server --browse --root /share --listen :8088
+    ports: ["8088:8088"]
+    volumes:
+      - ./share:/share:ro
+
+networks:
+  internal:
+  arr:
+    external: true
+    name: arr-stack_default
+  immich:
+    external: true
+    name: immich-app_default

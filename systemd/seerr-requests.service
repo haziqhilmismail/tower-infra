@@ -1,0 +1,8 @@
+# Seerr requests for the Homarr tile (~/homer/data/requests.html)
+[Unit]
+Description=Seerr requests for Homarr
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/homarr/seerr/.env
+ExecStart=/usr/bin/python3 %h/homarr/seerr/requests.py

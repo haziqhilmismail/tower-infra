@@ -1,0 +1,9 @@
+[Unit]
+Description=Build the morning paper at 05:15 MYT
+
+[Timer]
+OnCalendar=*-*-* 05:15:00 Asia/Kuala_Lumpur
+Persistent=true
+
+[Install]
+WantedBy=timers.target

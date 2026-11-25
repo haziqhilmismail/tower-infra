@@ -1,0 +1,10 @@
+# Web editor for ~/concert-notifier/artists.txt at http://<lan-ip>:8095
+[Unit]
+Description=Concert notifier artist editor
+
+[Service]
+ExecStart=/usr/bin/python3 %h/concert-notifier/editor.py
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

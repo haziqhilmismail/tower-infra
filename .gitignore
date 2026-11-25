@@ -1,0 +1,10 @@
+*.env
+*.bak*
+.env.*
+!*.env.example
+*.pem
+*.key
+rclone.conf
+claude-box/home/
+claude-box/browser/
+claude-box/share/
