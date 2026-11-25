@@ -29,6 +29,82 @@ It does not copy logs, `data/` folders, `*.bak*` files, or credentials. It skips
 
 `b2-backup/RECOVERY.md` tells you how to restore the server from Backblaze B2.
 
+## Backups are tested each week, not only taken
+
+`backup.sh` copies the data to the Backblaze B2 bucket `immich-home` each night. `restore-test.sh` proves each Sunday that the data in the bucket can come back. A backup that is never restored proves nothing, so the restore test does real downloads and a real database restore.
+
+```mermaid
+flowchart TD
+  subgraph nightly["backup.sh: each day 03:00 MYT (cron)"]
+    direction TB
+    snap["Snapshot the live MTG SQLite DB<br/>(sqlite3 .backup) and the crontab<br/>into snap/"]
+    up["rclone sync: Immich upload/ and backups/<br/>(TrueNAS SMB share)"]
+    home["rclone sync: /home/haziq<br/>through home-filter.txt,<br/>files older than 1 hour"]
+    copy["rclone copy: snap/"]
+    snap --> up --> home --> copy
+  end
+  b2[("Backblaze B2 bucket immich-home<br/>old versions kept 30 days")]
+  nightly -- "rclone --bwlimit 12M" --> b2
+  nightly -- "exit code not 0" --> tgfail["Telegram alert (tg.sh)"]
+  nightly -- "status.py" --> tile1["Homarr tile: b2-status.json"]
+
+  subgraph weekly["restore-test.sh: each Sunday 05:00 MYT (cron)"]
+    direction TB
+    lock["Wait for a running backup.sh (flock)"]
+    hash["1. rclone check: SHA1 of every local file<br/>against the SHA1 in B2, no download"]
+    rot["2. rotate.py: download 1/4 of the bucket<br/>to TrueNAS, compare byte for byte, delete.<br/>Each file once in 4 weeks"]
+    pg["3. Restore the newest Immich dump<br/>into a throwaway Postgres (--network none),<br/>count assets, then docker rm -fv"]
+    mtg["4. MTG DB snapshot:<br/>pragma integrity_check, table count"]
+    lock --> hash --> rot --> pg --> mtg
+  end
+  b2 -- "read and download" --> weekly
+  mtg --> result["Result of each check"]
+  result --> tile2["Homarr tile: b2-restore-status.json"]
+  result --> tgweek["Telegram message, pass or fail"]
+```
+
+Some details of the two scripts:
+
+- `backup.sh` limits the upload to 12 MiB/s. A full-speed upload fills the home uplink, and DNS then fails for the whole house.
+- The hash check and `rotate.py` skip files that changed in the last 24 hours. The nightly backup has not copied those files yet.
+- `rotate.py` puts each file in one of 4 parts by the CRC32 of its path, and tests a different part each week. About 95 GB of downloads each week stay inside the free B2 egress allowance.
+- If a check fails, the test keeps its work files in `~/.cache/b2-restore-test`: the check lists, `rotation-bad.txt`, the database dump, and the MTG snapshot.
+
+## Nothing is open to the internet
+
+The router forwards no ports. At home, devices reach the services on the LAN. Outside the home, devices reach them only through Tailscale.
+
+```mermaid
+flowchart LR
+  subgraph clients["Clients"]
+    lan["Devices on the home LAN"]
+    remote["Devices away from home"]
+  end
+  remote -- "Tailscale (tower advertises<br/>a subnet route)" --> caddy
+  lan --> caddy
+  cf["Cloudflare DNS<br/>*.haziqhilmi.com → tower LAN IP"] -. "name lookup" .-> clients
+  cf -. "DNS challenge" .-> le["Let's Encrypt<br/>one wildcard certificate"]
+  le -.-> caddy
+
+  subgraph pve["Proxmox host"]
+    pvui["Proxmox web UI"]
+    truenas["TrueNAS VM<br/>8 TB mirror, SMB share"]
+    subgraph tower["tower: Ubuntu Docker VM"]
+      caddy["Caddy (systemd)<br/>*.haziqhilmi.com"]
+      media["Media: Jellyfin, Jellyseerr,<br/>Sonarr, Radarr, Prowlarr,<br/>Bazarr, qBittorrent"]
+      books["Books: Bookshelf, Libreseerr"]
+      photos["Photos: Immich"]
+      tools["Dashboards and tools: Homarr,<br/>Arcane, myTNB, claude-box browser"]
+      caddy --> media & books & photos & tools
+    end
+  end
+  caddy -- "web UI" --> truenas
+  caddy -- "web UI" --> pvui
+  photos & media -- "SMB mount /mnt/truenas_smb" --> truenas
+```
+
+The public DNS record points to a private LAN address, so it leads nowhere outside the home or the tailnet. Caddy gets the wildcard certificate through a Cloudflare DNS challenge, so no device needs a custom CA.
+
 ## Set up on a new server
 
 1. Copy each folder back to its live path.
