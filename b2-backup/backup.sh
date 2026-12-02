@@ -6,11 +6,13 @@ flock -n 9 || { echo "$(date -Is) previous run still going, skipping"; exit 0; }
 cd "$(dirname "$0")"
 python3 status.py running  # status for the Homarr tile
 trap 'python3 status.py failed' ERR
+# Stop if the share is not mounted: rclone sync from an empty folder deletes the B2 copy.
+[ -n "$(ls -A /mnt/truenas_smb/immich/upload 2>/dev/null | head -1)" ] || { echo "$(date -Is) /mnt/truenas_smb not mounted, stopping"; python3 status.py failed; exit 1; }
 # Consistent copy of the live MTG SQLite db (rclone would copy it mid-write)
 sqlite3 /home/haziq/mtg-scanner/backend/data/app.db ".backup snap/mtg-app.db"
 crontab -l > snap/crontab.txt  # cron jobs are not in any backed-up folder
 # --bwlimit: a full-speed upload fills the home uplink and DNS times out for the whole house
-opts=(--fast-list --transfers 4 --bwlimit 12M --log-level INFO --stats 2m "$@")
+opts=(--fast-list --transfers 4 --bwlimit 6M --log-level INFO --stats 2m "$@")
 rclone sync /mnt/truenas_smb/immich b2:immich-home/immich --filter '+ /upload/**' --filter '+ /backups/**' --filter '- **' "${opts[@]}"
 # --min-age 1h: skip files still being written (transit tars, logs); they go up next night.
 # Without it rclone fails with "source file is being updated" / "corrupted on transfer".
