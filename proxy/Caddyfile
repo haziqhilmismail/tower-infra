@@ -1,3 +1,8 @@
+{
+	# Tailscale serve (T3 Code) holds :443 on the tailscale IP; bind only the LAN IP so both start (2026-11-25)
+	default_bind <lan-ip>
+}
+
 tower.<tailnet>.ts.net {
     tls internal
 
@@ -59,16 +64,46 @@ tower.<tailnet>.ts.net {
         dns cloudflare {env.CF_API_TOKEN}
     }
 
+    # Morning paper for KOReader: feeds, editions, WebDAV (~/morning-paper, paper-web, own password). LAN and Tailscale only since 2026-11-25.
+    @paper host paper.haziqhilmi.com
+    handle @paper {
+        reverse_proxy 127.0.0.1:8092
+    }
+    # Calibre-Web Automated (own login). LAN and Tailscale only since 2026-11-25.
+    @books host books.haziqhilmi.com
+    handle @books {
+        reverse_proxy 127.0.0.1:8083
+    }
+    # Morning paper phone reader (~/morning-paper, paper-web). LAN and Tailscale only: the public paper.* name returns 404 for /read/.
+    @read host read.haziqhilmi.com
+    handle @read {
+        redir / /read/
+        reverse_proxy 127.0.0.1:8092
+    }
     @home host home.haziqhilmi.com
     handle @home {
         # Homarr dashboard; /assets/* = tile pages and status JSON (~/homer/data, static server on :8081)
         reverse_proxy /assets/* localhost:8081
+        # Morning paper settings tile (~/paper-settings). Over https here, because Safari blocks http frames in this page.
+        handle_path /paper-settings/* {
+            reverse_proxy localhost:8093
+        }
+        # Wake PC tile (~/homarr/wake/app.py, wake-pc.service). Wake-on-LAN button, no auth by owner's choice.
+        redir /wake /wake/
+        handle_path /wake/* {
+            reverse_proxy 127.0.0.1:8097
+        }
         reverse_proxy localhost:7575
     }
     # Arcane Docker manager (~/arcane), has its own login. Homarr's Docker tile links here.
     @docker host docker.haziqhilmi.com
     handle @docker {
         reverse_proxy localhost:3552
+    }
+    # Prometheus metrics (~/monitoring), no login. LAN/Tailscale only like every route here.
+    @prometheus host prometheus.haziqhilmi.com
+    handle @prometheus {
+        reverse_proxy localhost:9090
     }
     @jellyfin host jellyfin.haziqhilmi.com
     handle @jellyfin {
@@ -91,9 +126,27 @@ tower.<tailnet>.ts.net {
     handle @bookshelf {
         reverse_proxy localhost:8787
     }
+    # Audiobooks (~/arr-stack): second Bookshelf for audiobooks, and the Audiobookshelf player (own login).
+    @bookshelf-audio host bookshelf-audio.haziqhilmi.com
+    handle @bookshelf-audio {
+        reverse_proxy localhost:8788
+    }
+    @abs host abs.haziqhilmi.com
+    handle @abs {
+        reverse_proxy localhost:13378
+    }
+    @audiobookshelf host audiobookshelf.haziqhilmi.com
+    handle @audiobookshelf {
+        redir https://abs.haziqhilmi.com{uri} permanent
+    }
     @libreseerr host libreseerr.haziqhilmi.com
     handle @libreseerr {
         reverse_proxy localhost:5000
+    }
+    # Shelfmark (~/arr-stack): Anna's Archive search, saves to the Calibre-Web Automated ingest folder. Calibre-Web login.
+    @shelfmark host shelfmark.haziqhilmi.com
+    handle @shelfmark {
+        reverse_proxy localhost:8084
     }
     @prowlarr host prowlarr.haziqhilmi.com
     handle @prowlarr {
@@ -115,9 +168,10 @@ tower.<tailnet>.ts.net {
     handle @tnb {
         reverse_proxy localhost:8085
     }
-    @gtfshoarder host gtfshoarder.haziqhilmi.com
-    handle @gtfshoarder {
-        reverse_proxy localhost:8090
+    # Transit pipeline Airflow UI (~/repo/transit-pipeline). No login: SIMPLE_AUTH_MANAGER_ALL_ADMINS.
+    @airflow host airflow.haziqhilmi.com
+    handle @airflow {
+        reverse_proxy localhost:8280
     }
     # Chromium desktop the Claude agent drives (~/claude-box, container claude-browser). Login: CUSTOM_USER / BROWSER_PASSWORD in ~/claude-box/.env
     @browser host browser.haziqhilmi.com
@@ -132,10 +186,6 @@ tower.<tailnet>.ts.net {
                 tls_insecure_skip_verify
             }
         }
-    }
-    @truenas host truenas.haziqhilmi.com
-    handle @truenas {
-        reverse_proxy http://<lan-ip>
     }
 
     # D&D character sheet PWA (Aldric Vane), static files in ~/dnd/aldric

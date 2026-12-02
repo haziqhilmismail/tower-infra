@@ -1,0 +1,10 @@
+# Wake PC tile for Homarr (~/homarr/wake/app.py), https://home.haziqhilmi.com/wake/ via /etc/caddy/Caddyfile
+[Unit]
+Description=Wake PC tile (Wake-on-LAN button)
+
+[Service]
+ExecStart=/usr/bin/python3 %h/homarr/wake/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

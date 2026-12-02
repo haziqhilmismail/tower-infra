@@ -20,6 +20,7 @@ redact_env() {
 copy proxy       /etc/caddy/Caddyfile "$HOME"/proxy/{docker-compose.yml,use-haziqhilmi.sh}
 copy arcane      "$HOME"/arcane/docker-compose.yml
 copy portainer   "$HOME"/portainer/docker-compose.yml
+copy monitoring  "$HOME"/monitoring/{docker-compose.yml,prometheus.yml}
 copy b2-backup   "$HOME"/b2-backup/{backup.sh,restore-test.sh,rotate.py,status.py,home-filter.txt,RECOVERY.md,tg.sh}
 copy tower-watch "$HOME"/bin/tower-watch.sh
 copy claude-box  "$HOME"/claude-box/{Dockerfile,docker-compose.yml,box.sh,browser-idle-stop.sh,browser-mcp.sh,cdp-proxy.conf,socket-proxy.cfg}
