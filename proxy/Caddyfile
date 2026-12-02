@@ -93,6 +93,11 @@ tower.<tailnet>.ts.net {
         handle_path /wake/* {
             reverse_proxy 127.0.0.1:8097
         }
+        # Prometheus query API for the tower stats tile (~/homer/data/stats.html). Same origin, because Prometheus sends no CORS headers.
+        handle /prom/api/v1/query* {
+            uri strip_prefix /prom
+            reverse_proxy localhost:9090
+        }
         reverse_proxy localhost:7575
     }
     # Arcane Docker manager (~/arcane), has its own login. Homarr's Docker tile links here.
