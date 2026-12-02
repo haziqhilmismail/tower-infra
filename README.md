@@ -21,6 +21,7 @@ It does not copy logs, `data/` folders, `*.bak*` files, or credentials. It skips
 | `proxy/` | `/etc/caddy/Caddyfile`, `~/proxy` | The Caddy systemd service reads `/etc/caddy/Caddyfile`. Docker Compose runs `tower-dns`. |
 | `arcane/` | `~/arcane` | Docker Compose. Arcane Docker manager on `127.0.0.1:3552`. |
 | `portainer/` | `~/portainer` | Docker Compose. Portainer on port 9000. |
+| `monitoring/` | `~/monitoring` | Docker Compose. Prometheus (`127.0.0.1:9090`, prometheus.haziqhilmi.com), cAdvisor (`127.0.0.1:8089`) and node-exporter (`127.0.0.1:9100`). Metrics history per container and for the host, 15 days. |
 | `b2-backup/` | `~/b2-backup` | cron runs `backup.sh` daily and `restore-test.sh` weekly. The `b2-progress` timer runs `status.py`. |
 | `tower-watch/` | `~/bin/tower-watch.sh` | `tower-watch.service`. It writes a heartbeat and an outage report. |
 | `claude-box/` | `~/claude-box` | Docker Compose. A Claude Code container, a Chromium browser, and a Docker socket proxy. |
