@@ -55,7 +55,7 @@ tower.<tailnet>.ts.net {
 
 # --- Home services on *.haziqhilmi.com (moved from *.tower on 2026-10-15) ---
 # One Let's Encrypt wildcard certificate, issued through a Cloudflare DNS challenge,
-# so no device needs a custom CA. Token: CF_API_TOKEN in /home/haziq/proxy/cloudflare.env.
+# so no device needs a custom CA. Token: CF_API_TOKEN in /srv/proxy/cloudflare.env.
 # DNS: Cloudflare has *.haziqhilmi.com -> <tailscale-ip> (Tailscale); the tower-dns
 # container answers <lan-ip> for the same names on the home network.
 # haziqhilmi.com itself is the portfolio on GitHub Pages, not this server.
