@@ -130,6 +130,6 @@ The units in `systemd/user/` and `systemd/system/` record the schedule only. The
 - `concert-notifier`, `concert-editor`: `~/concert-notifier`
 - `docker-status`, `jellyfin-latest`, `seerr-requests`, `truenas-status`, `jobs-status`, `wake-pc`: the homarr repo (`/srv/homarr/systemd/`, system units)
 - `morning-paper`, `paper-bot`: `~/morning-paper`
-- `dnd-sheet`, `harith-t3`, `t3code`, `transit-runner`: `~/dnd`, the t3 runtimes, and `~/actions-runner-transit`
+- `dnd-sheet`, `t3code`: `~/dnd` and the t3 runtime. Harith's `harith-t3` and `transit-runner` are his own user units in `/home/harith`, not in this repo
 
 On a new server, restore those folders before you enable their units.
