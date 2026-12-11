@@ -9,3 +9,4 @@ Type=oneshot
 Environment=RCLONE_CONFIG=/home/haziq/.config/rclone/rclone.conf
 ExecStart=/bin/sh -c '/srv/b2-backup/restore-test.sh >> /srv/b2-backup/restore-test.log 2>&1'
 TimeoutStartSec=infinity
+UMask=0077

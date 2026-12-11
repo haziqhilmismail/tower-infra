@@ -111,7 +111,7 @@ The public DNS record points to a private LAN address, so it leads nowhere outsi
 1. Make the `homelab` group. Make each communal folder in `/srv` with owner `root:homelab` and mode `2775`.
 2. Copy each folder back to its live path.
 3. Make a `.env` from each `.env.example` and fill in the values.
-4. Copy `systemd/system/` to `/etc/systemd/system` and run `sudo systemctl daemon-reload`.
+4. Copy `systemd/system/` to `/etc/systemd/system` with `cp -r` and run `sudo systemctl daemon-reload`.
 5. Enable each system timer and service, for example `sudo systemctl enable --now b2-backup.timer`.
 6. Copy `systemd/user/` to `~/.config/systemd/user`, run `systemctl --user daemon-reload`, and enable each user unit.
 

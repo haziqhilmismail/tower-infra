@@ -82,30 +82,30 @@ tower.<tailnet>.ts.net {
     }
     @home host home.haziqhilmi.com
     handle @home {
-        # Homarr dashboard; /assets/* = tile pages and status JSON (~/homer/data, static server on :8081)
+        # Homarr dashboard; /assets/* = tile pages and status JSON (/srv/homer/data, static server on :8081)
         reverse_proxy /assets/* localhost:8081
         # Morning paper settings tile (~/paper-settings). Over https here, because Safari blocks http frames in this page.
         handle_path /paper-settings/* {
             reverse_proxy localhost:8093
         }
-        # Wake PC tile (~/homarr/wake/app.py, wake-pc.service). Wake-on-LAN button, no auth by owner's choice.
+        # Wake PC tile (/srv/homarr/wake/app.py, wake-pc.service). Wake-on-LAN button, no auth by owner's choice.
         redir /wake /wake/
         handle_path /wake/* {
             reverse_proxy 127.0.0.1:8097
         }
-        # Prometheus query API for the tower stats tile (~/homer/data/stats.html). Same origin, because Prometheus sends no CORS headers.
+        # Prometheus query API for the tower stats tile (/srv/homer/data/stats.html). Same origin, because Prometheus sends no CORS headers.
         handle /prom/api/v1/query* {
             uri strip_prefix /prom
             reverse_proxy localhost:9090
         }
         reverse_proxy localhost:7575
     }
-    # Arcane Docker manager (~/arcane), has its own login. Homarr's Docker tile links here.
+    # Arcane Docker manager (/srv/arcane), has its own login. Homarr's Docker tile links here.
     @docker host docker.haziqhilmi.com
     handle @docker {
         reverse_proxy localhost:3552
     }
-    # Prometheus metrics (~/monitoring), no login. LAN/Tailscale only like every route here.
+    # Prometheus metrics (/srv/monitoring), no login. LAN/Tailscale only like every route here.
     @prometheus host prometheus.haziqhilmi.com
     handle @prometheus {
         reverse_proxy localhost:9090
@@ -126,12 +126,12 @@ tower.<tailnet>.ts.net {
     handle @radarr {
         reverse_proxy localhost:7878
     }
-    # Bookshelf (Readarr fork) and Libreseerr book requests, ~/arr-stack
+    # Bookshelf (Readarr fork) and Libreseerr book requests, /srv/arr-stack
     @bookshelf host bookshelf.haziqhilmi.com
     handle @bookshelf {
         reverse_proxy localhost:8787
     }
-    # Audiobooks (~/arr-stack): second Bookshelf for audiobooks, and the Audiobookshelf player (own login).
+    # Audiobooks (/srv/arr-stack): second Bookshelf for audiobooks, and the Audiobookshelf player (own login).
     @bookshelf-audio host bookshelf-audio.haziqhilmi.com
     handle @bookshelf-audio {
         reverse_proxy localhost:8788
@@ -148,7 +148,7 @@ tower.<tailnet>.ts.net {
     handle @libreseerr {
         reverse_proxy localhost:5000
     }
-    # Shelfmark (~/arr-stack): Anna's Archive search, saves to the Calibre-Web Automated ingest folder. Calibre-Web login.
+    # Shelfmark (/srv/arr-stack): Anna's Archive search, saves to the Calibre-Web Automated ingest folder. Calibre-Web login.
     @shelfmark host shelfmark.haziqhilmi.com
     handle @shelfmark {
         reverse_proxy localhost:8084

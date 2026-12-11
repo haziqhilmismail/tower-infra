@@ -51,8 +51,11 @@ hashcheck immich "$IMMICH" b2:immich-home/immich --filter '+ /upload/**' --filte
 hashcheck home /home/haziq b2:immich-home/home --filter-from home-filter.txt
 hashcheck srv /srv b2:immich-home/srv --filter-from srv-filter.txt
 # shortcut: Harith's files are still in /home/haziq until his move to /home/harith is done; drop the fallback then.
-HARITH=/home/harith; [ -d $HARITH/harith-proj/transit/data ] || HARITH=/home/haziq
-hashcheck harith "$HARITH" b2:immich-home/harith --filter-from harith-filter.txt
+HARITH=
+for h in /home/harith /home/haziq; do
+  [ -d $h/harith-proj/transit/data ] && [ -d $h/harith-proj/transit/run ] && { HARITH=$h; break; }
+done
+[ -n "$HARITH" ] && hashcheck harith "$HARITH" b2:immich-home/harith --filter-from harith-filter.txt
 
 # 2. Download 1/4 of the bucket to TrueNAS (rotates weekly), compare byte for byte, delete
 rot=$(python3 rotate.py /mnt/truenas_smb/b2-restore-test "$WORK" 2>"$WORK/rotation.err"); rc=$?

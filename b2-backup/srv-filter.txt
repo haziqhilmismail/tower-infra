@@ -17,4 +17,6 @@
 + /homer/data/**
 + /homer/jobs-status.py
 + /library/**
++ /tower-watch/**
++ /homarr/systemd/**
 - **

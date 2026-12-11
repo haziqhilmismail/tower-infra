@@ -1,8 +1,8 @@
 #!/bin/sh
-# One-time switch of tower's Caddy to *.haziqhilmi.com. Run: sudo sh ~/proxy/use-haziqhilmi.sh
+# One-time switch of tower's Caddy to *.haziqhilmi.com. Run: sudo sh /srv/proxy/use-haziqhilmi.sh
 set -e
 cd /srv/proxy
-grep -q '^CF_API_TOKEN=.' cloudflare.env || { echo "Put CF_API_TOKEN=<token> in ~/proxy/cloudflare.env first"; exit 1; }
+grep -q '^CF_API_TOKEN=.' cloudflare.env || { echo "Put CF_API_TOKEN=<token> in /srv/proxy/cloudflare.env first"; exit 1; }
 
 # Caddy from apt has no Cloudflare DNS module. add-package swaps in a build that has it;
 # the hold stops apt upgrades from putting the plain build back.
