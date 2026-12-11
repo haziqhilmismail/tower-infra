@@ -8,9 +8,6 @@ from pathlib import Path
 PARTS = 4
 LOCAL = {"immich/": Path("/mnt/truenas_smb/immich"), "home/": Path("/home/haziq"), "srv/": Path("/srv"),
          "harith/": Path("/home/harith")}
-# shortcut: Harith's files are still in /home/haziq until his move is done; drop the fallback then.
-if not all((LOCAL["harith/"] / "harith-proj/transit" / d).is_dir() for d in ("data", "run")):
-    LOCAL["harith/"] = Path("/home/haziq")
 dest, work = Path(sys.argv[1]), Path(sys.argv[2])
 part = int(time.time() // (7 * 86400)) % PARTS  # changes every week
 

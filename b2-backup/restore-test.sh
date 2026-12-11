@@ -50,11 +50,7 @@ status running
 hashcheck immich "$IMMICH" b2:immich-home/immich --filter '+ /upload/**' --filter '+ /backups/**' --filter '- **'
 hashcheck home /home/haziq b2:immich-home/home --filter-from home-filter.txt
 hashcheck srv /srv b2:immich-home/srv --filter-from srv-filter.txt
-# shortcut: Harith's files are still in /home/haziq until his move to /home/harith is done; drop the fallback then.
-HARITH=
-for h in /home/harith /home/haziq; do
-  [ -d $h/harith-proj/transit/data ] && [ -d $h/harith-proj/transit/run ] && { HARITH=$h; break; }
-done
+HARITH=/home/harith; [ -d $HARITH/harith-proj/transit/data ] && [ -d $HARITH/harith-proj/transit/run ] || HARITH=
 [ -n "$HARITH" ] && hashcheck harith "$HARITH" b2:immich-home/harith --filter-from harith-filter.txt
 
 # 2. Download 1/4 of the bucket to TrueNAS (rotates weekly), compare byte for byte, delete
