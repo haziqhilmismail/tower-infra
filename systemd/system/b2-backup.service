@@ -1,0 +1,11 @@
+# Nightly B2 backup. Runs as root: it reads /srv, /home/haziq and /home/harith.
+[Unit]
+Description=B2 nightly backup (bucket immich-home)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=RCLONE_CONFIG=/home/haziq/.config/rclone/rclone.conf
+ExecStart=/bin/sh -c '/srv/b2-backup/backup.sh >> /srv/b2-backup/backup.log 2>&1 || { /srv/b2-backup/tg.sh "❌ B2 nightly backup failed. See /srv/b2-backup/backup.log"; exit 1; }'
+TimeoutStartSec=infinity

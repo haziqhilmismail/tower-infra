@@ -2,9 +2,12 @@
 Description=Tower heartbeat + outage report on boot
 
 [Service]
-ExecStart=%h/bin/tower-watch.sh
+User=haziq
+Group=homelab
+UMask=0002
+ExecStart=/srv/tower-watch/tower-watch.sh
 Restart=always
 RestartSec=10
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

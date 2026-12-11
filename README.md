@@ -18,15 +18,15 @@ It does not copy logs, `data/` folders, `*.bak*` files, or credentials. It skips
 
 | Folder | Live path | What runs it |
 |---|---|---|
-| `proxy/` | `/etc/caddy/Caddyfile`, `~/proxy` | The Caddy systemd service reads `/etc/caddy/Caddyfile`. Docker Compose runs `tower-dns`. |
-| `arcane/` | `~/arcane` | Docker Compose. Arcane Docker manager on `127.0.0.1:3552`. |
-| `portainer/` | `~/portainer` | Docker Compose. Portainer on port 9000. |
-| `monitoring/` | `~/monitoring` | Docker Compose. Prometheus (`127.0.0.1:9090`, prometheus.haziqhilmi.com), cAdvisor (`127.0.0.1:8089`) and node-exporter (`127.0.0.1:9100`). Metrics history per container and for the host, 15 days. |
-| `b2-backup/` | `~/b2-backup` | cron runs `backup.sh` daily and `restore-test.sh` weekly. The `b2-progress` timer runs `status.py`. |
-| `tower-watch/` | `~/bin/tower-watch.sh` | `tower-watch.service`. It writes a heartbeat and an outage report. |
+| `proxy/` | `/etc/caddy/Caddyfile`, `/srv/proxy` | The Caddy systemd service reads `/etc/caddy/Caddyfile`. Docker Compose runs `tower-dns`. |
+| `arcane/` | `/srv/arcane` | Docker Compose. Arcane Docker manager on `127.0.0.1:3552`. |
+| `portainer/` | `/srv/portainer` | Docker Compose. Portainer on port 9000. |
+| `monitoring/` | `/srv/monitoring` | Docker Compose. Prometheus (`127.0.0.1:9090`, prometheus.haziqhilmi.com), cAdvisor (`127.0.0.1:8089`) and node-exporter (`127.0.0.1:9100`). Metrics history per container and for the host, 15 days. |
+| `b2-backup/` | `/srv/b2-backup` | `b2-backup.timer` runs `backup.sh` daily and `b2-restore-test.timer` runs `restore-test.sh` weekly, both as root. The `b2-progress` timer runs `status.py`. |
+| `tower-watch/` | `/srv/tower-watch/tower-watch.sh` | `tower-watch.service`. It writes a heartbeat and an outage report. |
 | `claude-box/` | `~/claude-box` | Docker Compose. A Claude Code container, a Chromium browser, and a Docker socket proxy. |
-| `systemd/` | `~/.config/systemd/user` | systemd user units and timers. Many units start code in other folders. See the note below. |
-| `crontab.txt` | `crontab -l` | cron. |
+| `systemd/user/` | `~/.config/systemd/user` | haziq's own systemd user units and timers. Many units start code in other folders. See the note below. |
+| `systemd/system/` | `/etc/systemd/system` | System units of the communal jobs (B2, b2-progress, tower-watch) and the Caddy drop-in. |
 
 `b2-backup/RECOVERY.md` tells you how to restore the server from Backblaze B2.
 
@@ -36,11 +36,11 @@ It does not copy logs, `data/` folders, `*.bak*` files, or credentials. It skips
 
 ```mermaid
 flowchart TD
-  subgraph nightly["backup.sh: each day 03:00 MYT (cron)"]
+  subgraph nightly["backup.sh: each day 03:00 MYT (b2-backup.timer)"]
     direction TB
-    snap["Snapshot the live MTG SQLite DB<br/>(sqlite3 .backup) and the crontab<br/>into snap/"]
+    snap["Snapshot the live MTG SQLite DB<br/>(sqlite3 .backup) into snap/"]
     up["rclone sync: Immich upload/ and backups/<br/>(TrueNAS SMB share)"]
-    home["rclone sync: /home/haziq<br/>through home-filter.txt,<br/>files older than 1 hour"]
+    home["rclone sync: /home/haziq, /srv, /home/harith<br/>through home-, srv-, harith-filter.txt,<br/>files older than 1 hour"]
     copy["rclone copy: snap/"]
     snap --> up --> home --> copy
   end
@@ -49,7 +49,7 @@ flowchart TD
   nightly -- "exit code not 0" --> tgfail["Telegram alert (tg.sh)"]
   nightly -- "status.py" --> tile1["Homarr tile: b2-status.json"]
 
-  subgraph weekly["restore-test.sh: each Sunday 05:00 MYT (cron)"]
+  subgraph weekly["restore-test.sh: each Sunday 05:00 MYT (b2-restore-test.timer)"]
     direction TB
     lock["Wait for a running backup.sh (flock)"]
     hash["1. rclone check: SHA1 of every local file<br/>against the SHA1 in B2, no download"]
@@ -69,7 +69,7 @@ Some details of the two scripts:
 - `backup.sh` limits the upload to 12 MiB/s. A full-speed upload fills the home uplink, and DNS then fails for the whole house.
 - The hash check and `rotate.py` skip files that changed in the last 24 hours. The nightly backup has not copied those files yet.
 - `rotate.py` puts each file in one of 4 parts by the CRC32 of its path, and tests a different part each week. About 95 GB of downloads each week stay inside the free B2 egress allowance.
-- If a check fails, the test keeps its work files in `~/.cache/b2-restore-test`: the check lists, `rotation-bad.txt`, the database dump, and the MTG snapshot.
+- If a check fails, the test keeps its work files in `/var/tmp/b2-restore-test`: the check lists, `rotation-bad.txt`, the database dump, and the MTG snapshot.
 
 ## Nothing is open to the internet
 
@@ -108,12 +108,12 @@ The public DNS record points to a private LAN address, so it leads nowhere outsi
 
 ## Set up on a new server
 
-1. Copy each folder back to its live path.
-2. Make a `.env` from each `.env.example` and fill in the values.
-3. Install the crontab with `crontab crontab.txt`.
-4. Copy `systemd/` to `~/.config/systemd/user`.
-5. Run `systemctl --user daemon-reload`.
-6. Enable each timer and service, for example `systemctl --user enable --now jobs-status.timer`.
+1. Make the `homelab` group. Make each communal folder in `/srv` with owner `root:homelab` and mode `2775`.
+2. Copy each folder back to its live path.
+3. Make a `.env` from each `.env.example` and fill in the values.
+4. Copy `systemd/system/` to `/etc/systemd/system` and run `sudo systemctl daemon-reload`.
+5. Enable each system timer and service, for example `sudo systemctl enable --now b2-backup.timer`.
+6. Copy `systemd/user/` to `~/.config/systemd/user`, run `systemctl --user daemon-reload`, and enable each user unit.
 
 Each `.env.example` holds the variable names of one live `.env` file, with no values.
 These secrets are not in the repo, and no `.env.example` holds their names:
@@ -125,11 +125,10 @@ These secrets are not in the repo, and no `.env.example` holds their names:
 
 ## Units that start code in other folders
 
-The units in `systemd/` record the schedule only. These units start code that this repo does not hold:
+The units in `systemd/user/` and `systemd/system/` record the schedule only. These units start code that this repo does not hold:
 
 - `concert-notifier`, `concert-editor`: `~/concert-notifier`
-- `docker-status`, `jellyfin-latest`, `seerr-requests`, `truenas-status`: `~/homarr`
-- `jobs-status`: `~/homer/jobs-status.py`
+- `docker-status`, `jellyfin-latest`, `seerr-requests`, `truenas-status`, `jobs-status`, `wake-pc`: the homarr repo (`/srv/homarr/systemd/`, system units)
 - `morning-paper`, `paper-bot`: `~/morning-paper`
 - `dnd-sheet`, `harith-t3`, `t3code`, `transit-runner`: `~/dnd`, the t3 runtimes, and `~/actions-runner-transit`
 

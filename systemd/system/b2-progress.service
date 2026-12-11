@@ -3,5 +3,8 @@
 Description=B2 backup progress for the Homarr tile
 
 [Service]
+User=haziq
+Group=homelab
+UMask=0002
 Type=oneshot
-ExecStart=/usr/bin/python3 %h/b2-backup/status.py progress
+ExecStart=/usr/bin/python3 /srv/b2-backup/status.py progress

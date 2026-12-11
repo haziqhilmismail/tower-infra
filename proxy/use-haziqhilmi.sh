@@ -1,7 +1,7 @@
 #!/bin/sh
 # One-time switch of tower's Caddy to *.haziqhilmi.com. Run: sudo sh ~/proxy/use-haziqhilmi.sh
 set -e
-cd /home/haziq/proxy
+cd /srv/proxy
 grep -q '^CF_API_TOKEN=.' cloudflare.env || { echo "Put CF_API_TOKEN=<token> in ~/proxy/cloudflare.env first"; exit 1; }
 
 # Caddy from apt has no Cloudflare DNS module. add-package swaps in a build that has it;
@@ -10,7 +10,7 @@ caddy list-modules | grep -q '^dns.providers.cloudflare$' || caddy add-package g
 apt-mark hold caddy
 
 mkdir -p /etc/systemd/system/caddy.service.d
-printf '[Service]\nEnvironmentFile=/home/haziq/proxy/cloudflare.env\n' > /etc/systemd/system/caddy.service.d/cloudflare.conf
+printf '[Service]\nEnvironmentFile=/srv/proxy/cloudflare.env\n' > /etc/systemd/system/caddy.service.d/cloudflare.conf
 systemctl daemon-reload
 
 set -a; . ./cloudflare.env; set +a

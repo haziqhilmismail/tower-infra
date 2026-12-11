@@ -1,6 +1,0 @@
-[Unit]
-Description=Scheduled jobs list for the Homarr tile
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 %h/homer/jobs-status.py

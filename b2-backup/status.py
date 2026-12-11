@@ -6,7 +6,7 @@ Usage:
 import json, re, subprocess, sys, time
 from pathlib import Path
 
-FILE = Path.home() / "homer/data/b2-status.json"  # Homer serves it at :8081/assets/b2-status.json
+FILE = Path("/srv/homer/data/b2-status.json")  # Homer serves it at :8081/assets/b2-status.json
 LOG = Path(__file__).parent / "backup.log"
 # rclone --stats line: "Transferred:   10.022 GiB / 91.133 GiB, 11%, 18.250 MiB/s, ETA 1h15m50s"
 PROGRESS = re.compile(r"Transferred:\s+([\d.]+ \w+) / ([\d.]+ \w+), (\d+)%, ([\d.]+ \w+/s), ETA (\S+)")

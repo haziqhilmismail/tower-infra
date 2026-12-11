@@ -1,2 +1,0 @@
-0 19 * * * /home/haziq/b2-backup/backup.sh >> /home/haziq/b2-backup/backup.log 2>&1 || /home/haziq/b2-backup/tg.sh "❌ B2 nightly backup failed. See ~/b2-backup/backup.log"  # 03:00 MYT
-0 21 * * 6 /home/haziq/b2-backup/restore-test.sh >> /home/haziq/b2-backup/restore-test.log 2>&1  # Sun 05:00 MYT

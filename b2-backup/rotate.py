@@ -6,7 +6,11 @@ from datetime import datetime
 from pathlib import Path
 
 PARTS = 4
-LOCAL = {"immich/": Path("/mnt/truenas_smb/immich"), "home/": Path("/home/haziq")}
+LOCAL = {"immich/": Path("/mnt/truenas_smb/immich"), "home/": Path("/home/haziq"), "srv/": Path("/srv"),
+         "harith/": Path("/home/harith")}
+# shortcut: Harith's files are still in /home/haziq until his move is done; drop the fallback then.
+if not (LOCAL["harith/"] / "harith-proj/transit/data").is_dir():
+    LOCAL["harith/"] = Path("/home/haziq")
 dest, work = Path(sys.argv[1]), Path(sys.argv[2])
 part = int(time.time() // (7 * 86400)) % PARTS  # changes every week
 
