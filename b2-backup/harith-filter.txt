@@ -1,0 +1,4 @@
+# /home/harith -> b2:immich-home/harith
++ /harith-proj/transit/data/**
++ /harith-proj/transit/run/**
+- **

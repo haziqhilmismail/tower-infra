@@ -1,0 +1,22 @@
+# /srv (communal stacks) -> b2:immich-home/srv
+# Regenerable or not needed
+- /arr-stack/backups/*.tar
+- /arr-stack/config/jellyfin/data/metadata/**
+- /arr-stack/config/jellyfin/data/data/subtitles/**
+- /arr-stack/config/jellyfin/cache/**
+- /immich-app/postgres/**
+- ._*
+- .DS_Store
+# Backed up
++ /b2-backup/**
+- /arr-stack/config/*/logs/**
++ /arr-stack/**
++ /my-tnb/**
++ /proxy/**
++ /immich-app/**
++ /homer/data/**
++ /homer/jobs-status.py
++ /library/**
++ /tower-watch/**
++ /homarr/systemd/**
+- **

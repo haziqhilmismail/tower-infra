@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # tower-watch: heartbeat every 30s + outage report on boot. No root needed.
-#   ~/tower-watch/heartbeat.log  one line per 30s (network + load)
-#   ~/tower-watch/outages.log    one block per unexpected/any downtime
+#   /srv/tower-watch/heartbeat.log  one line per 30s (network + load)
+#   /srv/tower-watch/outages.log    one block per unexpected/any downtime
 set -u
 export TZ=Asia/Kuala_Lumpur
-DIR="$HOME/tower-watch"; mkdir -p "$DIR"
+DIR=/srv/tower-watch; mkdir -p "$DIR"
 HB="$DIR/heartbeat.log"; OUT="$DIR/outages.log"
 GW=$(ip route | awk '/^default/{print $3; exit}')
 

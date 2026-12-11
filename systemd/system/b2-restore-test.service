@@ -1,0 +1,12 @@
+# Weekly B2 restore test. Runs as root, like b2-backup.service. Result goes to Telegram.
+[Unit]
+Description=B2 weekly restore test
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=RCLONE_CONFIG=/home/haziq/.config/rclone/rclone.conf
+ExecStart=/bin/sh -c '/srv/b2-backup/restore-test.sh >> /srv/b2-backup/restore-test.log 2>&1'
+TimeoutStartSec=infinity
+UMask=0077

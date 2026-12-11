@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Weekly restore test for b2:immich-home.
-# Result goes to Telegram (tg.sh) and to ~/homer/data/b2-restore-status.json for the Homarr tile.
+# Result goes to Telegram (tg.sh) and to /srv/homer/data/b2-restore-status.json for the Homarr tile.
 set -uo pipefail
 cd "$(dirname "$0")"
-STATUS=/home/haziq/homer/data/b2-restore-status.json
-WORK=/home/haziq/.cache/b2-restore-test   # outside the backed-up folders
+STATUS=/srv/homer/data/b2-restore-status.json
+WORK=/var/tmp/b2-restore-test   # outside the backed-up folders
 IMMICH=/mnt/truenas_smb/immich
 PG=b2-restore-test-pg
 lines=()   # one line per check, for Telegram and the tile
@@ -40,7 +40,7 @@ hashcheck() {  # hashcheck <name> <src> <dst> <filter args...>
   check $(( bad == 0 && same > 0 )) "$name hash check: $same files match, $bad differ or missing"
 }
 
-exec 9>/tmp/b2-backup.lock
+exec 9>/run/b2-backup.lock
 flock 9   # wait for a running backup to finish first
 START=$(date +%s)
 rm -rf "$WORK"; mkdir -p "$WORK"
@@ -49,6 +49,9 @@ status running
 # 1. Every file: compare local SHA1 with the SHA1 that B2 stores (no download)
 hashcheck immich "$IMMICH" b2:immich-home/immich --filter '+ /upload/**' --filter '+ /backups/**' --filter '- **'
 hashcheck home /home/haziq b2:immich-home/home --filter-from home-filter.txt
+hashcheck srv /srv b2:immich-home/srv --filter-from srv-filter.txt
+HARITH=/home/harith; [ -d $HARITH/harith-proj/transit/data ] && [ -d $HARITH/harith-proj/transit/run ] || HARITH=
+[ -n "$HARITH" ] && hashcheck harith "$HARITH" b2:immich-home/harith --filter-from harith-filter.txt
 
 # 2. Download 1/4 of the bucket to TrueNAS (rotates weekly), compare byte for byte, delete
 rot=$(python3 rotate.py /mnt/truenas_smb/b2-restore-test "$WORK" 2>"$WORK/rotation.err"); rc=$?
@@ -73,7 +76,7 @@ docker rm -fv "$PG" >/dev/null
 check $(( errors == 0 && restored > 0 )) "Immich DB restore ($dump): $restored assets (live: $live), $errors SQL errors"
 
 # 4. MTG scanner database snapshot opens and passes SQLite's integrity check
-rclone copy b2:immich-home/home/b2-backup/snap/mtg-app.db "$WORK"
+rclone copy b2:immich-home/srv/b2-backup/snap/mtg-app.db "$WORK"
 integrity=$(sqlite3 "$WORK/mtg-app.db" 'pragma integrity_check' 2>&1 | head -1)
 tables=$(sqlite3 "$WORK/mtg-app.db" 'select count(*) from sqlite_master' 2>/dev/null || echo 0)  # a missing file opens as an empty db
 check $([ "$integrity" = ok ] && [ "$tables" -gt 0 ] && echo 1 || echo 0) "MTG database: integrity $integrity, $tables tables"

@@ -21,14 +21,16 @@ If you lose the key, log in to Backblaze and make a new application key for `imm
 |---|---|---|
 | `immich/upload/` | `/mnt/truenas_smb/immich/upload` | All original Immich photos and videos |
 | `immich/backups/` | `/mnt/truenas_smb/immich/backups` | Immich database dumps (`immich-db-backup-*.sql.gz`), one each day |
-| `home/immich-app/` | `~/immich-app` | Immich `docker-compose.yml` and `.env` |
-| `home/b2-backup/` | `~/b2-backup` | Backup scripts, this runbook, `snap/mtg-app.db`, `snap/crontab.txt` |
+| `srv/immich-app/` | `/srv/immich-app` | Immich `docker-compose.yml` and `.env` |
+| `srv/b2-backup/` | `/srv/b2-backup` | Backup scripts, this runbook, `snap/mtg-app.db` (older backups also have `snap/crontab.txt`) |
 | `home/mtg-scanner/backend/data/` | same path | MTG scanner data (orders, scans, QR). The live `app.db` is not here, use `snap/mtg-app.db` |
-| `home/my-tnb/` | `~/my-tnb` | myTNB site, meter readings, compose file |
-| `home/proxy/` | `~/proxy` | Caddyfile, `cloudflare.env`, root CA, compose file |
-| `home/arr-stack/` | `~/arr-stack` | Compose file, `.env`, configs of Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, Jellyseerr and Jellyfin (database only) |
-| `home/harith-proj/transit/` | same path | Your brother's transit data (`data`, `run`) |
-| `home/claude-box/`, `home/homer/data/` | same paths | claude-box home, Homer dashboard |
+| `srv/my-tnb/` | `/srv/my-tnb` | myTNB site, meter readings, compose file |
+| `srv/proxy/` | `/srv/proxy` | Caddyfile, `cloudflare.env`, root CA, compose file |
+| `srv/arr-stack/` | `/srv/arr-stack` | Compose file, `.env`, configs of Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, Jellyseerr and Jellyfin (database only) |
+| `harith/harith-proj/transit/` | `/home/harith/harith-proj/transit` | Your brother's transit data (`data`, `run`) |
+| `srv/library/` | `/srv/library` | Book stack: compose file, configs, books |
+| `home/claude-box/` | `~/claude-box` | claude-box home |
+| `srv/homer/data/`, `srv/homer/jobs-status.py` | `/srv/homer` | Homer dashboard tiles |
 | `home/.config/systemd/user/` | same path | User timers (concert notifier, mtg-backup, and others) |
 | `home/.cloudflared/` | same path | Cloudflare tunnel credentials |
 | `home/gym/`, `home/concert-notifier/`, `home/dnd/` | same paths | Small projects without git |
@@ -60,7 +62,7 @@ Do this on the machine that receives the data.
    rclone lsd b2:immich-home
    ```
 
-   The output must show `home` and `immich`.
+   The output must show `harith`, `home`, `immich` and `srv`.
 
 ## 4. Restore one file or one folder
 
@@ -69,13 +71,13 @@ Use this procedure if you deleted or changed a file by mistake and the server st
 1. Find the file:
 
    ```bash
-   rclone lsf -R b2:immich-home/home/my-tnb | grep <name>
+   rclone lsf -R b2:immich-home/srv/my-tnb | grep <name>
    ```
 
 2. Copy it to a temporary folder. Do not copy it over the live file first:
 
    ```bash
-   rclone copy b2:immich-home/home/my-tnb/<file> ~/restore-tmp/
+   rclone copy b2:immich-home/srv/my-tnb/<file> ~/restore-tmp/
    ```
 
 3. Compare the file, then move it into place.
@@ -110,7 +112,7 @@ This procedure is the same one that the weekly restore test does. The test prove
 3. Get the Immich compose folder:
 
    ```bash
-   rclone copy b2:immich-home/home/immich-app ~/immich-app --exclude "postgres/**"
+   rclone copy b2:immich-home/srv/immich-app /srv/immich-app --exclude "postgres/**"
    ```
 
    Make sure that `.env` has `UPLOAD_LOCATION=/mnt/truenas_smb/immich` and `DB_DATA_LOCATION=./postgres`. The `./postgres` folder must be empty or absent.
@@ -120,7 +122,7 @@ This procedure is the same one that the weekly restore test does. The test prove
 5. Start the database only, then load the newest dump:
 
    ```bash
-   cd ~/immich-app
+   cd /srv/immich-app
    docker compose pull
    docker compose create
    docker start immich_postgres
@@ -153,58 +155,67 @@ Do the steps in this order. Each service depends on the steps above it.
 
 1. Install Ubuntu, Docker and rclone. Mount the TrueNAS share at `/mnt/truenas_smb`.
 2. Connect rclone (step 3).
-3. Download the home folder to your home directory:
+3. Make the `homelab` group and `/srv`, then download the three folders:
 
    ```bash
+   sudo groupadd homelab && sudo usermod -aG homelab haziq
+   sudo rclone copy b2:immich-home/srv /srv --transfers 16 --progress --config ~/.config/rclone/rclone.conf
+   sudo chown -R haziq:homelab /srv/* && sudo chown root:homelab /srv/* && sudo chmod 2775 /srv/*
    rclone copy b2:immich-home/home /home/haziq --transfers 16 --progress
+   sudo rclone copy b2:immich-home/harith /home/harith --transfers 16 --progress --config ~/.config/rclone/rclone.conf
+   sudo chown -R harith:harith /home/harith
    ```
 
 4. Restore the MTG scanner database from the clean snapshot:
 
    ```bash
-   cp ~/b2-backup/snap/mtg-app.db ~/mtg-scanner/backend/data/app.db
+   cp /srv/b2-backup/snap/mtg-app.db ~/mtg-scanner/backend/data/app.db
    ```
 
 5. Start the proxy first, because all `*.haziqhilmi.com` names go through it:
 
    ```bash
-   cd ~/proxy && docker compose up -d
+   cd /srv/proxy && docker compose up -d
    ```
 
 6. Restore Immich (step 5).
 7. Start the other stacks. Clone the code from GitHub first where a stack needs it (for example `mtg-scanner`):
 
    ```bash
-   for d in ~/arr-stack ~/homer ~/my-tnb ~/claude-box ~/mtg-scanner/backend; do (cd "$d" && docker compose up -d); done
+   for d in /srv/arr-stack /srv/library /srv/homarr /srv/homer /srv/my-tnb /srv/monitoring /srv/arcane ~/claude-box ~/mtg-scanner/backend; do (cd "$d" && docker compose up -d); done
    ```
 
 8. Restore the scheduled jobs:
 
    ```bash
-   crontab ~/b2-backup/snap/crontab.txt
+   # communal jobs: system units (copies in the tower-infra repo, systemd/system/, and the homarr repo, homarr/systemd/)
+   sudo cp <tower-infra>/systemd/system/*.service <tower-infra>/systemd/system/*.timer /etc/systemd/system/
+   sudo systemctl link /srv/homarr/systemd/*
+   sudo systemctl enable --now b2-backup.timer b2-restore-test.timer b2-progress.timer tower-watch.service \
+     docker-status.timer jellyfin-latest.timer jobs-status.timer seerr-requests.timer wake-pc.service
+   # personal jobs: haziq's user units
    systemctl --user daemon-reload
-   systemctl --user enable --now b2-progress.timer claude-browser-idle.timer concert-notifier.timer \
-     jellyfin-latest.timer mtg-backup.timer truenas-status.timer
-   systemctl --user enable --now concert-editor.service dnd-sheet.service transit-runner.service
+   systemctl --user enable --now claude-browser-idle.timer concert-notifier.timer mtg-backup.timer
+   systemctl --user enable --now concert-editor.service dnd-sheet.service
    loginctl enable-linger haziq
    ```
 
-   The backup does not keep the `*.wants` links, so this step enables each unit again. Enable `t3code.service` and `harith-t3.service` only after you install T3 Code again.
+   The backup does not keep the `*.wants` links, so this step enables each unit again. Enable `t3code.service` only after you install T3 Code again.
 
-9. Tell your brother that the transit data is in `~/harith-proj/transit`. His app has its own deploy.
+9. Tell your brother that the transit data is in `/home/harith/harith-proj/transit`. His app has its own deploy.
 10. Run one backup and one restore test by hand, and wait for the Telegram result:
 
     ```bash
-    ~/b2-backup/backup.sh >> ~/b2-backup/backup.log 2>&1
-    ~/b2-backup/restore-test.sh >> ~/b2-backup/restore-test.log 2>&1
+    sudo systemctl start b2-backup.service
+    sudo systemctl start b2-restore-test.service
     ```
 
 ## 7. How the backup runs
 
 | Job | When | Where | Alert |
 |---|---|---|---|
-| `backup.sh` | Each day 03:00 MYT (cron) | `~/b2-backup/backup.log` | Telegram if it fails |
-| `restore-test.sh` | Each Sunday 05:00 MYT (cron) | `~/b2-backup/restore-test.log` | Telegram each time |
+| `backup.sh` | Each day 03:00 MYT (`b2-backup.timer`, runs as root) | `/srv/b2-backup/backup.log` | Telegram if it fails |
+| `restore-test.sh` | Each Sunday 05:00 MYT (`b2-restore-test.timer`, runs as root) | `/srv/b2-backup/restore-test.log` | Telegram each time |
 
 The weekly restore test does these checks:
 
@@ -215,4 +226,4 @@ The weekly restore test does these checks:
 
 The cost is about $2.62/month for 377 GB (Nov 2026, at $6.95/TB). The restore tests stay inside the free download limit.
 
-If a restore test fails, read `~/b2-backup/restore-test.log` and the files in `~/.cache/b2-restore-test`. `rotation-bad.txt` lists each file that differs.
+If a restore test fails, read `/srv/b2-backup/restore-test.log` and the files in `/var/tmp/b2-restore-test`. `rotation-bad.txt` lists each file that differs.

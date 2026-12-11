@@ -6,7 +6,8 @@ from datetime import datetime
 from pathlib import Path
 
 PARTS = 4
-LOCAL = {"immich/": Path("/mnt/truenas_smb/immich"), "home/": Path("/home/haziq")}
+LOCAL = {"immich/": Path("/mnt/truenas_smb/immich"), "home/": Path("/home/haziq"), "srv/": Path("/srv"),
+         "harith/": Path("/home/harith")}
 dest, work = Path(sys.argv[1]), Path(sys.argv[2])
 part = int(time.time() // (7 * 86400)) % PARTS  # changes every week
 
